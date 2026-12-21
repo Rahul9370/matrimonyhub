@@ -7,12 +7,17 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { DashboardPage } from './pages/DashboardPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { InterestsPage } from './pages/InterestsPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { MatchesPage } from './pages/MatchesPage';
 import { PreferencesPage } from './pages/PreferencesPage';
+import { ProfileDetailPage } from './pages/ProfileDetailPage';
 import { ProfileEditPage } from './pages/ProfileEditPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { SearchPage } from './pages/SearchPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { ShortlistPage } from './pages/ShortlistPage';
 
 export const App: React.FC = () => {
   const baseName = import.meta.env.VITE_BASE_PATH || '/';
@@ -32,6 +37,46 @@ export const App: React.FC = () => {
                   element={
                     <ProtectedRoute>
                       <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/matches"
+                  element={
+                    <ProtectedRoute>
+                      <MatchesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/search"
+                  element={
+                    <ProtectedRoute>
+                      <SearchPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profiles/:profileId"
+                  element={
+                    <ProtectedRoute>
+                      <ProfileDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/interests"
+                  element={
+                    <ProtectedRoute>
+                      <InterestsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/shortlist"
+                  element={
+                    <ProtectedRoute>
+                      <ShortlistPage />
                     </ProtectedRoute>
                   }
                 />
