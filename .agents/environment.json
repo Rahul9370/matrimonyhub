@@ -1,0 +1,3 @@
+{
+  "install": "python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -r backend/requirements-dev.txt && npm ci --prefix frontend"
+}
