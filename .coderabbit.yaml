@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  poem: false
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - "^main$"
+      - "^develop$"
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/__pycache__/**"
+    - "!**/.venv/**"
+    - "!**/playwright-report/**"
+    - "!**/test-results/**"
+  path_instructions:
+    - path: "backend/**/*.py"
+      instructions: |
+        Review this Python/Django REST Framework code with strict security and privacy standards:
+        - Verify object-level authorization and prevent IDOR on profiles, photos, interests, messages, and admin actions.
+        - Flag any raw SQL, unvalidated file uploads, missing rate limits on auth/interaction endpoints, or secret/PII logging.
+        - Ensure Django ORM QuerySets avoid N+1 queries (prefer select_related/prefetch_related).
+        - Verify model validation (full_clean / serializer validation) and database transaction safety on state transitions.
+    - path: "frontend/src/**/*.{ts,tsx}"
+      instructions: |
+        Review React + TypeScript code for:
+        - XSS safety (avoid dangerouslySetInnerHTML, sanitize rendered content).
+        - Never persist JWT refresh tokens or sensitive secrets in localStorage.
+        - Accessible form labels, responsive mobile-first layouts, and explicit loading/error/empty states.
+    - path: "tests/**/*.py"
+      instructions: |
+        Verify tests use synthetic non-sensitive fixtures only and cover negative security/authorization assertions.
+  tools:
+    ruff:
+      enabled: true
+    biome:
+      enabled: false
+    gitleaks:
+      enabled: true
+    yamllint:
+      enabled: true
+    hadolint:
+      enabled: true
+    shellcheck:
+      enabled: true
+
+chat:
+  auto_reply: true

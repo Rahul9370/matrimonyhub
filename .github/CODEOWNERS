@@ -1,0 +1,24 @@
+# MatrimonyHub Code Owners
+#
+# Currently only @Rahul9370 is confirmed as a collaborator on Rahul9370/matrimonyhub.
+# Once Developer 2 (Frontend & Integration) is added to the repository, replace
+# @Rahul9370 on the frontend/testing lines with @<dev2-github-username>.
+
+# Default fallback owner
+* @Rahul9370
+
+# Developer 1 — Backend, Database, Security, Release
+/backend/ @Rahul9370
+/docs/DATABASE_DESIGN.md @Rahul9370
+/docs/SECURITY_AUDIT.md @Rahul9370
+/SECURITY.md @Rahul9370
+/.coderabbit.yaml @Rahul9370
+
+# Developer 2 (Pending username assignment; currently @Rahul9370 interim) — Frontend & UI
+/frontend/ @Rahul9370
+/tests/e2e/ @Rahul9370
+
+# Shared ownership (both developers should review once Developer 2 joins)
+/.github/ @Rahul9370
+/docs/ @Rahul9370
+/docker-compose.yml @Rahul9370
