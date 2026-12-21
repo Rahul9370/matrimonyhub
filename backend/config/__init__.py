@@ -1,0 +1,1 @@
+"""MatrimonyHub core configuration package."""
