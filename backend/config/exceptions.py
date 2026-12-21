@@ -5,6 +5,9 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
+from observability.metrics import record_exception
+from observability.redaction import sanitize_route_path
+
 logger = logging.getLogger(__name__)
 
 
@@ -31,7 +34,14 @@ def custom_exception_handler(exc, context):
             headers=response.headers,
         )
 
-    logger.exception("Unhandled server exception in view=%s", context.get("view").__class__.__name__ if context.get("view") else "unknown")
+    req = context.get("request")
+    route = sanitize_route_path(getattr(req, "path", "/")) if req else "/"
+    record_exception(exception_type=exc.__class__.__name__, route=route)
+    logger.exception(
+        "Unhandled server exception in view=%s route=%s",
+        context.get("view").__class__.__name__ if context.get("view") else "unknown",
+        route,
+    )
     return Response(
         {"error": {"code": "server_error", "message": "An unexpected error occurred. Please try again later."}},
         status=status.HTTP_500_INTERNAL_SERVER_ERROR,

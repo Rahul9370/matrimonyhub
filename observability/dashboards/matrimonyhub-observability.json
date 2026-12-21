@@ -1,0 +1,604 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus / Mimir",
+      "description": "Grafana Cloud Prometheus or Mimir metrics datasource receiving Alloy OTLP metrics",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_LOKI",
+      "label": "Loki",
+      "description": "Grafana Cloud Loki logs datasource receiving redacted Django logs",
+      "type": "datasource",
+      "pluginId": "loki",
+      "pluginName": "Loki"
+    },
+    {
+      "name": "DS_TEMPO",
+      "label": "Tempo",
+      "description": "Grafana Cloud Tempo traces datasource receiving OTLP spans",
+      "type": "datasource",
+      "pluginId": "tempo",
+      "pluginName": "Tempo"
+    },
+    {
+      "name": "DS_GITHUB",
+      "label": "GitHub",
+      "description": "Official Grafana GitHub datasource (grafana-github-datasource) for Rahul9370/matrimonyhub",
+      "type": "datasource",
+      "pluginId": "grafana-github-datasource",
+      "pluginName": "GitHub"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Unified GitHub development activity (Rahul9370 & Shekapurepramod) and OpenTelemetry application observability for MatrimonyHub.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "GitHub Repository (Rahul9370/matrimonyhub)",
+      "type": "link",
+      "url": "https://github.com/Rahul9370/matrimonyhub"
+    },
+    {
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "GitHub Actions CI Workflows",
+      "type": "link",
+      "url": "https://github.com/Rahul9370/matrimonyhub/actions"
+    },
+    {
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": true,
+      "title": "Pull Requests",
+      "type": "link",
+      "url": "https://github.com/Rahul9370/matrimonyhub/pulls"
+    }
+  ],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 100,
+      "title": "SECTION 1 — Project Overview",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Aggregated application health status derived from periodic /api/v1/health/ checks (1 = healthy, 0 = degraded).",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "options": { "0": { "color": "red", "text": "DEGRADED" }, "1": { "color": "green", "text": "HEALTHY" } }, "type": "value" }
+          ],
+          "noValue": "No telemetry received yet",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+      "id": 101,
+      "options": { "colorMode": "background", "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        {
+          "expr": "min(matrimonyhub_db_health_checks_total{status=\"ok\", deployment_environment=~\"$environment\"} > bool 0)",
+          "legendFormat": "Application Health",
+          "refId": "A"
+        }
+      ],
+      "title": "Application Health",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Backend availability percentage over the selected time window.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No telemetry received yet",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "orange", "value": 95 }, { "color": "green", "value": 99 }] },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+      "id": 102,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        {
+          "expr": "100 * (1 - (sum(rate(matrimonyhub_http_requests_total{service_name=~\"$service\", http_status_class=\"5xx\"}[5m])) or vector(0)) / clamp_min(sum(rate(matrimonyhub_http_requests_total{service_name=~\"$service\"}[5m])), 1e-9))",
+          "legendFormat": "Backend Availability %",
+          "refId": "A"
+        }
+      ],
+      "title": "Backend Availability",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "Latest GitHub Actions CI workflow run status on Rahul9370/matrimonyhub (includes frontend typecheck/lint/build job).",
+      "fieldConfig": {
+        "defaults": { "noValue": "Connect GitHub datasource to view workflow runs" }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+      "id": 103,
+      "options": { "showHeader": true },
+      "targets": [
+        {
+          "owner": "Rahul9370",
+          "queryType": "Workflows",
+          "repository": "matrimonyhub",
+          "refId": "A"
+        }
+      ],
+      "title": "Frontend & CI Build Status",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Total HTTP API requests recorded by Django ObservabilityMiddleware in the selected time range.",
+      "fieldConfig": {
+        "defaults": { "noValue": "No telemetry received yet", "unit": "short" }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
+      "id": 104,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        {
+          "expr": "sum(increase(matrimonyhub_http_requests_total{service_name=~\"$service\"}[$__range]))",
+          "legendFormat": "Total Requests",
+          "refId": "A"
+        }
+      ],
+      "title": "Total API Requests",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Percentage of API responses returning HTTP 5xx server errors.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No telemetry received yet",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 5 }] },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
+      "id": 105,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        {
+          "expr": "100 * sum(rate(matrimonyhub_http_requests_total{service_name=~\"$service\", http_status_class=\"5xx\"}[5m])) / clamp_min(sum(rate(matrimonyhub_http_requests_total{service_name=~\"$service\"}[5m])), 1e-9)",
+          "legendFormat": "5xx Error %",
+          "refId": "A"
+        }
+      ],
+      "title": "Error Percentage (5xx)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "95th percentile (p95) overall API response latency in milliseconds.",
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No telemetry received yet",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 500 }, { "color": "red", "value": 1500 }] },
+          "unit": "ms"
+        }
+      },
+      "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
+      "id": 106,
+      "options": { "colorMode": "value", "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(matrimonyhub_http_request_duration_milliseconds_bucket{service_name=~\"$service\"}[5m])) by (le))",
+          "legendFormat": "p95 Latency (ms)",
+          "refId": "A"
+        }
+      ],
+      "title": "Overall API Response Latency (p95)",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 },
+      "id": 200,
+      "title": "SECTION 2 — GitHub Development Activity (Rahul9370 & Shekapurepramod)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "Commits pushed to Rahul9370/matrimonyhub differentiated by developer (Rahul9370 vs Shekapurepramod).",
+      "fieldConfig": { "defaults": { "noValue": "Connect GitHub datasource for live commit metrics" } },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 6 },
+      "id": 201,
+      "targets": [
+        { "owner": "Rahul9370", "queryType": "Commits", "repository": "matrimonyhub", "gitRef": "develop", "refId": "A" },
+        { "owner": "Rahul9370", "queryType": "Commits", "repository": "matrimonyhub", "gitRef": "main", "refId": "B" }
+      ],
+      "title": "Commits by Developer (develop & main)",
+      "transformations": [
+        { "id": "groupBy", "options": { "fields": { "author_login": { "operation": "groupby" }, "id": { "aggregations": ["count"], "operation": "aggregate" } } } }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "Recent commits on Rahul9370/matrimonyhub with author identity, timestamp, and commit message.",
+      "fieldConfig": { "defaults": { "noValue": "Connect GitHub datasource to view commits" } },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 6 },
+      "id": 202,
+      "targets": [
+        { "owner": "Rahul9370", "queryType": "Commits", "repository": "matrimonyhub", "gitRef": "develop", "refId": "A" }
+      ],
+      "title": "Recent Commits (develop)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "Open pull requests in Rahul9370/matrimonyhub including Dependabot security PRs and active feature PRs.",
+      "fieldConfig": { "defaults": { "noValue": "Connect GitHub datasource to view open PRs" } },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 6 },
+      "id": 203,
+      "targets": [
+        { "owner": "Rahul9370", "queryType": "Pull_Requests", "repository": "matrimonyhub", "options": { "state": "open" }, "refId": "A" }
+      ],
+      "title": "Open Pull Requests",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "Merged pull requests in Rahul9370/matrimonyhub attributed to Rahul9370 and Shekapurepramod.",
+      "fieldConfig": { "defaults": { "noValue": "Connect GitHub datasource to view merged PRs" } },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 13 },
+      "id": 204,
+      "targets": [
+        { "owner": "Rahul9370", "queryType": "Pull_Requests", "repository": "matrimonyhub", "options": { "state": "merged" }, "refId": "A" }
+      ],
+      "title": "Merged Pull Requests & Review Activity",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "GitHub Actions workflow runs and completion status (CI security, backend, frontend, Playwright).",
+      "fieldConfig": { "defaults": { "noValue": "Connect GitHub datasource to view workflow success rate" } },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 13 },
+      "id": 205,
+      "targets": [
+        { "owner": "Rahul9370", "queryType": "Workflow_Runs", "repository": "matrimonyhub", "refId": "A" }
+      ],
+      "title": "GitHub Actions Success Rate & Runs",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "grafana-github-datasource", "uid": "${DS_GITHUB}" },
+      "description": "Failed GitHub Actions workflow runs requiring triage.",
+      "fieldConfig": { "defaults": { "noValue": "No failed workflow runs or datasource not connected" } },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 13 },
+      "id": 206,
+      "targets": [
+        { "owner": "Rahul9370", "queryType": "Workflow_Runs", "repository": "matrimonyhub", "refId": "A" }
+      ],
+      "transformations": [
+        { "id": "filterByValue", "options": { "filters": [{ "config": { "id": "equal", "options": { "value": "failure" } }, "fieldName": "conclusion" }], "match": "any", "type": "include" } }
+      ],
+      "title": "Failed Workflow Runs",
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 20 },
+      "id": 300,
+      "title": "SECTION 3 — Backend Monitoring (Django & DRF)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Django HTTP request rate grouped by HTTP method and sanitized route pattern.",
+      "fieldConfig": { "defaults": { "noValue": "No telemetry received yet", "unit": "reqps" } },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 21 },
+      "id": 301,
+      "targets": [
+        {
+          "expr": "sum by (http_method, http_route) (rate(matrimonyhub_http_requests_total{service_name=~\"$service\"}[5m]))",
+          "legendFormat": "{{http_method}} {{http_route}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Django Request Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Rate of HTTP 4xx client errors and HTTP 5xx server errors by route.",
+      "fieldConfig": { "defaults": { "noValue": "No telemetry received yet", "unit": "reqps" } },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 21 },
+      "id": 302,
+      "targets": [
+        {
+          "expr": "sum by (http_route, http_status_code) (rate(matrimonyhub_http_requests_total{service_name=~\"$service\", http_status_class=\"4xx\"}[5m]))",
+          "legendFormat": "4xx {{http_status_code}} {{http_route}}",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (http_route, http_status_code) (rate(matrimonyhub_http_requests_total{service_name=~\"$service\", http_status_class=\"5xx\"}[5m]))",
+          "legendFormat": "5xx {{http_status_code}} {{http_route}}",
+          "refId": "B"
+        }
+      ],
+      "title": "HTTP 4xx & 5xx Responses",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "API request duration percentiles (p50, p95, p99) in milliseconds.",
+      "fieldConfig": { "defaults": { "noValue": "No telemetry received yet", "unit": "ms" } },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 21 },
+      "id": 303,
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(matrimonyhub_http_request_duration_milliseconds_bucket{service_name=~\"$service\"}[5m])) by (le))", "legendFormat": "p50", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum(rate(matrimonyhub_http_request_duration_milliseconds_bucket{service_name=~\"$service\"}[5m])) by (le))", "legendFormat": "p95", "refId": "B" },
+        { "expr": "histogram_quantile(0.99, sum(rate(matrimonyhub_http_request_duration_milliseconds_bucket{service_name=~\"$service\"}[5m])) by (le))", "legendFormat": "p99", "refId": "C" }
+      ],
+      "title": "API Latency (p50 / p95 / p99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
+      "description": "Redacted Django application error logs exported via OpenTelemetry LoggingInstrumentor + SensitiveDataLogFilter.",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 28 },
+      "id": 304,
+      "options": { "dedupStrategy": "none", "enableLogDetails": true, "showTime": true },
+      "targets": [
+        {
+          "expr": "{service_name=~\"$service\"} |~ \"(?i)(error|exception|failed|critical)\"",
+          "refId": "A"
+        }
+      ],
+      "title": "Django Application Errors (Redacted Logs)",
+      "type": "logs"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "MatrimonyHub domain activity counters (registrations, searches, interests, messaging) and exception rates.",
+      "fieldConfig": { "defaults": { "noValue": "No telemetry received yet", "unit": "short" } },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 28 },
+      "id": 305,
+      "targets": [
+        { "expr": "sum by (event) (increase(matrimonyhub_auth_events_total{service_name=~\"$service\"}[1h]))", "legendFormat": "auth:{{event}}", "refId": "A" },
+        { "expr": "sum by (endpoint) (increase(matrimonyhub_search_requests_total{service_name=~\"$service\"}[1h]))", "legendFormat": "search:{{endpoint}}", "refId": "B" },
+        { "expr": "sum by (action) (increase(matrimonyhub_interest_events_total{service_name=~\"$service\"}[1h]))", "legendFormat": "interest:{{action}}", "refId": "C" },
+        { "expr": "sum by (exception_type) (increase(matrimonyhub_app_exceptions_total{service_name=~\"$service\"}[1h]))", "legendFormat": "exc:{{exception_type}}", "refId": "D" }
+      ],
+      "title": "Domain Activity & Application Exceptions",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 35 },
+      "id": 400,
+      "title": "SECTION 4 — Frontend Monitoring (React + Vite)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Frontend JavaScript runtime errors and React ErrorBoundary route errors collected via /api/v1/telemetry/frontend/.",
+      "fieldConfig": { "defaults": { "noValue": "No frontend errors recorded", "unit": "short" } },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 36 },
+      "id": 401,
+      "targets": [
+        {
+          "expr": "sum by (kind, frontend_route) (increase(matrimonyhub_frontend_errors_total{kind=~\"js_error|unhandled_rejection|route_error\"}[1h]))",
+          "legendFormat": "{{kind}} {{frontend_route}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Frontend JavaScript & Route Errors",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Frontend API requests failing with HTTP status >= 400 grouped by route and status code.",
+      "fieldConfig": { "defaults": { "noValue": "No failed API calls recorded", "unit": "short" } },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 36 },
+      "id": 402,
+      "targets": [
+        {
+          "expr": "sum by (frontend_route, http_status_code) (increase(matrimonyhub_frontend_errors_total{kind=\"api_error\"}[1h]))",
+          "legendFormat": "{{http_status_code}} {{frontend_route}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Frontend Failed API Calls",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Browser page load duration p50 and p95 in milliseconds captured from Navigation Timing API.",
+      "fieldConfig": { "defaults": { "noValue": "No frontend performance samples recorded", "unit": "ms" } },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 36 },
+      "id": 403,
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(matrimonyhub_frontend_page_duration_milliseconds_bucket[5m])) by (le))", "legendFormat": "p50 Page Load", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum(rate(matrimonyhub_frontend_page_duration_milliseconds_bucket[5m])) by (le))", "legendFormat": "p95 Page Load", "refId": "B" }
+      ],
+      "title": "Frontend Page Performance",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 43 },
+      "id": 500,
+      "title": "SECTION 5 — Database Monitoring (PostgreSQL & ORM)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "PostgreSQL availability scraped by Alloy postgres exporter (pg_up = 1) alongside Django /api/v1/health/ checks.",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{ "options": { "0": { "color": "red", "text": "DOWN" }, "1": { "color": "green", "text": "UP" } }, "type": "value" }],
+          "noValue": "No PostgreSQL telemetry yet",
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 44 },
+      "id": 501,
+      "targets": [
+        { "expr": "max(pg_up)", "legendFormat": "pg_up", "refId": "A" }
+      ],
+      "title": "PostgreSQL Connectivity & Availability",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Active and idle PostgreSQL connections collected by Alloy prometheus.exporter.postgres.",
+      "fieldConfig": { "defaults": { "noValue": "Start Alloy with PostgreSQL profile to collect pg_stat_activity metrics", "unit": "short" } },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 44 },
+      "id": 502,
+      "targets": [
+        { "expr": "sum by (state) (pg_stat_activity_count)", "legendFormat": "{{state}}", "refId": "A" }
+      ],
+      "title": "PostgreSQL Connections",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Database health check query latency (p95) and failed database check counters.",
+      "fieldConfig": { "defaults": { "noValue": "No telemetry received yet", "unit": "ms" } },
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 44 },
+      "id": 503,
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(matrimonyhub_db_health_check_duration_milliseconds_bucket[5m])) by (le))", "legendFormat": "DB Health Check p95 (ms)", "refId": "A" }
+      ],
+      "title": "Database Query / Health Latency",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Database health-check errors and database connection/operational failures.",
+      "fieldConfig": { "defaults": { "noValue": "No database errors recorded", "unit": "short" } },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 44 },
+      "id": 504,
+      "targets": [
+        { "expr": "sum(increase(matrimonyhub_db_health_checks_total{status=\"unavailable\"}[1h]))", "legendFormat": "DB Health Errors", "refId": "A" }
+      ],
+      "title": "Database Errors",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 50 },
+      "id": 600,
+      "title": "SECTION 6 — Security Monitoring (Aggregated, Zero PII)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Failed login and refresh-token attempts without exposing user identities or emails.",
+      "fieldConfig": { "defaults": { "noValue": "No failed auth events recorded", "unit": "short" } },
+      "gridPos": { "h": 7, "w": 8, "x": 0, "y": 51 },
+      "id": 601,
+      "targets": [
+        {
+          "expr": "sum by (event) (increase(matrimonyhub_auth_events_total{event=~\"login_failed|refresh_failed\"}[15m]))",
+          "legendFormat": "{{event}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Failed Authentication Attempts",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "HTTP 401/403 authorization denials, messaging forbidden attempts, and block/report abuse counters.",
+      "fieldConfig": { "defaults": { "noValue": "No authorization failures recorded", "unit": "short" } },
+      "gridPos": { "h": 7, "w": 8, "x": 8, "y": 51 },
+      "id": 602,
+      "targets": [
+        { "expr": "sum by (http_route, event) (increase(matrimonyhub_security_events_total{event=~\"authz_denied|invalid_upload\"}[15m]))", "legendFormat": "{{event}} {{http_route}}", "refId": "A" },
+        { "expr": "sum(increase(matrimonyhub_messaging_events_total{event=\"forbidden\"}[15m]))", "legendFormat": "messaging_forbidden", "refId": "B" }
+      ],
+      "title": "Authorization Failures & Invalid Uploads",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+      "description": "Rate-limited/429 or suspicious repeated security events and unhandled exception spikes.",
+      "fieldConfig": { "defaults": { "noValue": "No security error spikes recorded", "unit": "short" } },
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 51 },
+      "id": 603,
+      "targets": [
+        { "expr": "sum by (http_route) (increase(matrimonyhub_http_requests_total{http_status_code=\"429\"}[15m]))", "legendFormat": "HTTP 429 {{http_route}}", "refId": "A" },
+        { "expr": "sum by (exception_type) (increase(matrimonyhub_app_exceptions_total[15m]))", "legendFormat": "Exception {{exception_type}}", "refId": "B" }
+      ],
+      "title": "Suspicious Activity & Security Errors",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["matrimonyhub", "opentelemetry", "django", "react", "github", "security"],
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": true, "text": "All", "value": "$__all" },
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "definition": "label_values(matrimonyhub_http_requests_total, deployment_environment)",
+        "includeAll": true,
+        "label": "Environment",
+        "multi": false,
+        "name": "environment",
+        "query": "label_values(matrimonyhub_http_requests_total, deployment_environment)",
+        "refresh": 2,
+        "type": "query"
+      },
+      {
+        "current": { "selected": true, "text": "matrimonyhub-backend", "value": "matrimonyhub-backend" },
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "definition": "label_values(matrimonyhub_http_requests_total, service_name)",
+        "includeAll": true,
+        "label": "Service",
+        "multi": false,
+        "name": "service",
+        "query": "label_values(matrimonyhub_http_requests_total, service_name)",
+        "refresh": 2,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "MatrimonyHub — Development & Application Observability",
+  "uid": "matrimonyhub-observability",
+  "version": 1
+}

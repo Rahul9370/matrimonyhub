@@ -1,3 +1,5 @@
+import time
+
 from django.conf import settings
 from django.contrib import admin
 from django.db import connections
@@ -6,15 +8,20 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from observability.metrics import record_db_health
+
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health_view(request):
+    start = time.perf_counter()
     db_ok = True
     try:
         connections["default"].ensure_connection()
     except Exception:
         db_ok = False
+    duration_ms = round((time.perf_counter() - start) * 1000.0, 2)
+    record_db_health(ok=db_ok, duration_ms=duration_ms)
     return Response(
         {
             "status": "ok" if db_ok else "degraded",
@@ -36,4 +43,5 @@ urlpatterns = [
     path("api/v1/messaging/", include("messaging.urls")),
     path("api/v1/notifications/", include("notifications.urls")),
     path("api/v1/admin/", include("administration.urls")),
+    path("api/v1/telemetry/", include("observability.urls")),
 ]

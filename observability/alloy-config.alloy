@@ -1,0 +1,127 @@
+// Grafana Alloy configuration for MatrimonyHub
+// Collects OpenTelemetry traces, metrics, and logs from Django (via OTLP HTTP/gRPC)
+// plus PostgreSQL metrics, redacts sensitive attributes, and forwards to Grafana Cloud OTLP.
+//
+// Required environment variables (never hardcode secrets here):
+//   GRAFANA_CLOUD_OTLP_ENDPOINT   e.g. https://otlp-gateway-prod-ap-south-1.grafana.net/otlp
+//   GRAFANA_CLOUD_INSTANCE_ID     Grafana Cloud numeric instance / stack ID
+//   GRAFANA_CLOUD_API_KEY         Grafana Cloud Metrics/Logs/Traces write token
+//   POSTGRES_EXPORTER_DSN         (optional) postgresql://user:pass@db:5432/matrimonyhub?sslmode=disable
+
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+// 1. Receive OTLP telemetry from Django + OpenTelemetry SDK
+otelcol.receiver.otlp "matrimonyhub" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    metrics = [otelcol.processor.memory_limiter.default.input]
+    logs    = [otelcol.processor.memory_limiter.default.input]
+    traces  = [otelcol.processor.memory_limiter.default.input]
+  }
+}
+
+// 2. Protect collector memory under burst load
+otelcol.processor.memory_limiter "default" {
+  check_interval         = "1s"
+  limit_percentage       = 75
+  spike_limit_percentage = 15
+
+  output {
+    metrics = [otelcol.processor.attributes.redact_pii.input]
+    logs    = [otelcol.processor.attributes.redact_pii.input]
+    traces  = [otelcol.processor.attributes.redact_pii.input]
+  }
+}
+
+// 3. Defense-in-depth PII / credential attribute scrubbing at collector boundary
+otelcol.processor.attributes "redact_pii" {
+  action {
+    key    = "http.request.header.authorization"
+    action = "delete"
+  }
+  action {
+    key    = "http.request.header.cookie"
+    action = "delete"
+  }
+  action {
+    key    = "http.response.header.set_cookie"
+    action = "delete"
+  }
+  action {
+    key    = "url.query"
+    action = "delete"
+  }
+  action {
+    key    = "user.email"
+    action = "delete"
+  }
+  action {
+    key    = "db.statement"
+    action = "delete"
+  }
+
+  output {
+    metrics = [otelcol.processor.batch.default.input]
+    logs    = [otelcol.processor.batch.default.input]
+    traces  = [otelcol.processor.batch.default.input]
+  }
+}
+
+// 4. Batch telemetry before exporting to Grafana Cloud
+otelcol.processor.batch "default" {
+  send_batch_size     = 512
+  send_batch_max_size = 1024
+  timeout             = "5s"
+
+  output {
+    metrics = [otelcol.exporter.otlphttp.grafana_cloud.input]
+    logs    = [otelcol.exporter.otlphttp.grafana_cloud.input]
+    traces  = [otelcol.exporter.otlphttp.grafana_cloud.input]
+  }
+}
+
+// 5. Grafana Cloud Basic Auth header for OTLP gateway
+otelcol.auth.basic "grafana_cloud" {
+  username = sys.env("GRAFANA_CLOUD_INSTANCE_ID")
+  password = sys.env("GRAFANA_CLOUD_API_KEY")
+}
+
+// 6. Export OTLP Metrics, Logs, and Traces to Grafana Cloud OTLP Endpoint
+otelcol.exporter.otlphttp "grafana_cloud" {
+  client {
+    endpoint = coalesce(sys.env("GRAFANA_CLOUD_OTLP_ENDPOINT"), "http://127.0.0.1:4318")
+    auth     = otelcol.auth.basic.grafana_cloud.handler
+  }
+}
+
+// 7. PostgreSQL exporter -> OTLP metrics pipeline (uses container network DSN)
+prometheus.exporter.postgres "matrimonyhub_db" {
+  data_source_names = [
+    coalesce(
+      sys.env("POSTGRES_EXPORTER_DSN"),
+      "postgresql://matrimonyhub_user:matrimonyhub_dev_pass@db:5432/matrimonyhub?sslmode=disable",
+    ),
+  ]
+}
+
+prometheus.scrape "matrimonyhub_db" {
+  targets         = prometheus.exporter.postgres.matrimonyhub_db.targets
+  scrape_interval = "30s"
+  forward_to      = [otelcol.receiver.prometheus.db_metrics.receiver]
+}
+
+otelcol.receiver.prometheus "db_metrics" {
+  output {
+    metrics = [otelcol.processor.batch.default.input]
+  }
+}

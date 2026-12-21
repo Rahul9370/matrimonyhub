@@ -23,6 +23,7 @@ from interactions.serializers import (
 from messaging.models import Conversation
 from notifications.models import Notification
 from notifications.services import create_notification
+from observability.metrics import record_interest_event, record_security_event
 from profiles.models import MatrimonialProfile
 from profiles.services import can_view_profile, is_blocked_between
 
@@ -118,6 +119,7 @@ class InterestListCreateView(APIView):
                 message=serializer.validated_data["message"],
             )
 
+        record_interest_event("sent")
         create_notification(
             recipient=target_user,
             notification_type=Notification.NotificationType.INTEREST_RECEIVED,
@@ -195,6 +197,7 @@ class InterestRespondView(APIView):
             interest.responded_at = timezone.now()
             interest.save(update_fields=["status", "responded_at", "updated_at"])
 
+        record_interest_event(action)
         return Response(InterestSerializer(interest, context={"request": request}).data)
 
 
@@ -280,6 +283,7 @@ class BlockListCreateView(APIView):
         ).update(status=Interest.Status.CANCELLED, responded_at=timezone.now())
         ShortlistedProfile.objects.filter(user=request.user, target_profile=target_profile).delete()
 
+        record_security_event("blocked", "/api/v1/interactions/blocks/")
         record_audit_log(
             actor=request.user,
             action="USER_BLOCKED",
@@ -324,6 +328,7 @@ class ReportCreateView(APIView):
             reason=serializer.validated_data["reason"],
             details=serializer.validated_data["details"],
         )
+        record_security_event("reported", "/api/v1/interactions/reports/")
         record_audit_log(
             actor=request.user,
             action="PROFILE_REPORTED",

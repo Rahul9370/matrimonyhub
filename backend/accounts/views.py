@@ -15,6 +15,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from administration.services import record_audit_log
 from config.permissions import IsActiveAccount
+from observability.metrics import record_auth_event
 from preferences.models import PartnerPreference
 from profiles.models import MatrimonialProfile
 
@@ -74,6 +75,7 @@ class RegisterView(APIView):
             metadata={"profile_for": user.profile_for},
             request=request,
         )
+        record_auth_event("register_success")
         response = Response(
             {
                 "access_token": access_token,
@@ -93,6 +95,7 @@ class LoginView(APIView):
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         if not serializer.is_valid():
+            record_auth_event("login_failed")
             record_audit_log(
                 action="LOGIN_FAILED",
                 target_type="User",
@@ -107,6 +110,7 @@ class LoginView(APIView):
         user = serializer.validated_data["user"]
         refresh = RefreshToken.for_user(user)
         access_token = str(refresh.access_token)
+        record_auth_event("login_success")
         record_audit_log(
             actor=user,
             action="LOGIN_SUCCEEDED",
@@ -131,6 +135,7 @@ class RefreshCookieView(APIView):
     def post(self, request):
         cookie_token = request.COOKIES.get(settings.REFRESH_COOKIE_NAME)
         if not cookie_token:
+            record_auth_event("refresh_failed")
             return Response(
                 {"error": {"code": "missing_refresh_token", "message": "Session expired. Please sign in again."}},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -140,6 +145,7 @@ class RefreshCookieView(APIView):
         try:
             serializer.is_valid(raise_exception=True)
         except TokenError:
+            record_auth_event("refresh_failed")
             response = Response(
                 {"error": {"code": "invalid_refresh_token", "message": "Session expired. Please sign in again."}},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -153,6 +159,7 @@ class RefreshCookieView(APIView):
         user_id = refresh_obj.payload.get("user_id")
         user = User.objects.filter(id=user_id, is_active=True, account_status=User.AccountStatus.ACTIVE).first()
         if not user:
+            record_auth_event("refresh_failed")
             response = Response(
                 {"error": {"code": "account_inactive", "message": "Account is suspended or inactive."}},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -184,6 +191,7 @@ class LogoutView(APIView):
             except TokenError:
                 pass
         if request.user and request.user.is_authenticated:
+            record_auth_event("logout")
             record_audit_log(
                 actor=request.user,
                 action="USER_LOGOUT",

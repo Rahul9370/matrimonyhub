@@ -1,4 +1,5 @@
 import React from 'react';
+import { reportFrontendTelemetry } from '../services/telemetry';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -12,6 +13,11 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error): void {
+    reportFrontendTelemetry({
+      kind: 'route_error',
+      route: typeof window !== 'undefined' ? window.location.pathname : '/',
+      message: error.name || 'RenderError',
+    });
     if (import.meta.env.DEV) {
       console.error('Unhandled UI error:', error);
     }

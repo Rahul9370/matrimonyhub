@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from administration.services import record_audit_log
 from config.permissions import IsActiveAccount
+from observability.metrics import record_profile_event, record_security_event
 from profiles.models import MatrimonialProfile, ProfilePhoto, ProfileView
 from profiles.serializers import (
     MyProfileSerializer,
@@ -29,9 +30,11 @@ class MyProfileView(APIView):
 
     def patch(self, request):
         profile, _ = MatrimonialProfile.objects.get_or_create(user=request.user)
+        was_published = profile.is_published
         serializer = MyProfileSerializer(profile, data=request.data, partial=True, context={"request": request})
         serializer.is_valid(raise_exception=True)
         updated = serializer.save()
+        record_profile_event("published" if (not was_published and updated.is_published) else "updated")
         record_audit_log(
             actor=request.user,
             action="PROFILE_UPDATED",
@@ -60,7 +63,11 @@ class ProfilePhotoUploadView(APIView):
             )
 
         uploaded = request.FILES.get("image")
-        clean_file = sanitize_and_reencode_image(uploaded)
+        try:
+            clean_file = sanitize_and_reencode_image(uploaded)
+        except Exception:
+            record_security_event("invalid_upload", "/api/v1/profiles/photos/")
+            raise
         is_primary = str(request.data.get("is_primary", "")).lower() in {"1", "true", "yes"}
         if not profile.photos.exists():
             is_primary = True
@@ -73,6 +80,7 @@ class ProfilePhotoUploadView(APIView):
             is_primary=is_primary,
             moderation_status=ProfilePhoto.ModerationStatus.APPROVED,
         )
+        record_profile_event("photo_uploaded")
         record_audit_log(
             actor=request.user,
             action="PROFILE_PHOTO_UPLOADED",
