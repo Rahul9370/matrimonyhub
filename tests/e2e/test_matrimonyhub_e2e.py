@@ -210,6 +210,7 @@ def test_full_matrimonyhub_user_and_security_journeys(page: Page, e2e_servers: s
     # 6. Shortlisting works
     kavya_card = page.locator("article", has_text="Kavya Joshi")
     kavya_card.get_by_role("button", name="Add to shortlist").click()
+    expect(kavya_card.get_by_role("button", name="Shortlisted")).to_be_visible()
     page.goto(f"{base_url}/shortlist")
     expect(page.get_by_role("heading", name="Kavya Joshi")).to_be_visible()
 
@@ -229,6 +230,7 @@ def test_full_matrimonyhub_user_and_security_journeys(page: Page, e2e_servers: s
     # Logout User B
     page.get_by_role("button", name="Sign out").click()
     expect(page).to_have_url(re.compile(r"/$"), timeout=10000)
+    expect(page.get_by_role("link", name="Sign In").first).to_be_visible()
 
     # 9. User A Logs In and Accepts Interest
     page.goto(f"{base_url}/login")
