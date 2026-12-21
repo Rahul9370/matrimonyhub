@@ -53,11 +53,13 @@ INSTALLED_APPS = [
     "messaging",
     "notifications",
     "administration",
+    "observability",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "observability.middleware.ObservabilityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -158,6 +160,7 @@ REST_FRAMEWORK = {
         "interest": "30/hour",
         "message": "60/minute",
         "report": "10/hour",
+        "telemetry": "120/minute",
     },
     "EXCEPTION_HANDLER": "config.exceptions.custom_exception_handler",
     "DEFAULT_RENDERER_CLASSES": (
@@ -213,6 +216,11 @@ if not DEBUG:
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "redact_sensitive": {
+            "()": "observability.redaction.SensitiveDataLogFilter",
+        },
+    },
     "formatters": {
         "standard": {
             "format": "[%(asctime)s] %(levelname)s %(name)s: %(message)s",
@@ -222,6 +230,7 @@ LOGGING = {
         "console": {
             "class": "logging.StreamHandler",
             "formatter": "standard",
+            "filters": ["redact_sensitive"],
         },
     },
     "root": {

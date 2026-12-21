@@ -12,6 +12,7 @@ from messaging.models import Conversation, Message
 from messaging.serializers import ConversationSerializer, MessageCreateSerializer, MessageSerializer
 from notifications.models import Notification
 from notifications.services import create_notification
+from observability.metrics import record_messaging_event
 from profiles.services import has_accepted_interest, is_blocked_between
 
 
@@ -60,6 +61,7 @@ class ConversationWithUserView(APIView):
         other = get_object_or_404(User, id=user_id)
         ok, error_msg = _authorize_conversation_pair(request.user, other)
         if not ok:
+            record_messaging_event("forbidden")
             return Response(
                 {"error": {"code": "messaging_forbidden", "message": error_msg}},
                 status=status.HTTP_403_FORBIDDEN,
@@ -80,6 +82,7 @@ class ConversationMessagesView(APIView):
     def get(self, request, conversation_id):
         conv = get_object_or_404(Conversation, id=conversation_id)
         if not conv.has_participant(request.user):
+            record_messaging_event("forbidden")
             return Response(
                 {"error": {"code": "forbidden", "message": "You are not a participant in this conversation."}},
                 status=status.HTTP_403_FORBIDDEN,
@@ -87,6 +90,7 @@ class ConversationMessagesView(APIView):
         other = conv.other_participant(request.user)
         ok, error_msg = _authorize_conversation_pair(request.user, other)
         if not ok:
+            record_messaging_event("forbidden")
             return Response(
                 {"error": {"code": "messaging_forbidden", "message": error_msg}},
                 status=status.HTTP_403_FORBIDDEN,
@@ -100,6 +104,7 @@ class ConversationMessagesView(APIView):
     def post(self, request, conversation_id):
         conv = get_object_or_404(Conversation, id=conversation_id)
         if not conv.has_participant(request.user):
+            record_messaging_event("forbidden")
             return Response(
                 {"error": {"code": "forbidden", "message": "You are not a participant in this conversation."}},
                 status=status.HTTP_403_FORBIDDEN,
@@ -107,6 +112,7 @@ class ConversationMessagesView(APIView):
         other = conv.other_participant(request.user)
         ok, error_msg = _authorize_conversation_pair(request.user, other)
         if not ok:
+            record_messaging_event("forbidden")
             return Response(
                 {"error": {"code": "messaging_forbidden", "message": error_msg}},
                 status=status.HTTP_403_FORBIDDEN,
@@ -120,6 +126,7 @@ class ConversationMessagesView(APIView):
             body=serializer.validated_data["body"],
         )
         conv.save(update_fields=["updated_at"])
+        record_messaging_event("sent")
         create_notification(
             recipient=other,
             notification_type=Notification.NotificationType.NEW_MESSAGE,

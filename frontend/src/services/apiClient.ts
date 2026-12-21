@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { AuthResponse } from '../types/api';
+import { reportFrontendTelemetry } from './telemetry';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 
@@ -90,6 +91,19 @@ apiClient.interceptors.response.use(
       if (hadToken && sessionExpiredListener) {
         sessionExpiredListener();
       }
+    }
+
+    if (
+      status &&
+      status >= 400 &&
+      !url.includes('/telemetry/frontend/') &&
+      !(status === 401 && url.includes('/auth/refresh/'))
+    ) {
+      reportFrontendTelemetry({
+        kind: 'api_error',
+        route: url,
+        status_code: status,
+      });
     }
 
     return Promise.reject(error);

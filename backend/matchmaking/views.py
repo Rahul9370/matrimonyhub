@@ -12,6 +12,7 @@ from matchmaking.services import (
     eligible_profiles_queryset,
     filter_viewable_profiles,
 )
+from observability.metrics import record_search_event
 from preferences.models import PartnerPreference
 from profiles.serializers import PublicProfileCardSerializer
 
@@ -26,6 +27,7 @@ class RecommendedMatchesView(APIView):
     permission_classes = [IsActiveAccount]
 
     def get(self, request):
+        record_search_event("recommended")
         preference, _ = PartnerPreference.objects.get_or_create(user=request.user)
         qs = eligible_profiles_queryset(request.user)
 
@@ -64,6 +66,7 @@ class SearchProfilesView(APIView):
     permission_classes = [IsActiveAccount]
 
     def get(self, request):
+        record_search_event("search")
         qs = eligible_profiles_queryset(request.user)
         params = request.query_params
 
