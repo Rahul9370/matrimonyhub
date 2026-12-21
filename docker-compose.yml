@@ -17,5 +17,29 @@ services:
       timeout: 5s
       retries: 10
 
+  alloy:
+    image: grafana/alloy:v1.8.2
+    container_name: matrimonyhub_alloy
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GRAFANA_CLOUD_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:-http://127.0.0.1:4318}
+      GRAFANA_CLOUD_INSTANCE_ID: ${GRAFANA_CLOUD_INSTANCE_ID:-}
+      GRAFANA_CLOUD_API_KEY: ${GRAFANA_CLOUD_API_KEY:-}
+      POSTGRES_EXPORTER_DSN: postgresql://${POSTGRES_USER:-matrimonyhub_user}:${POSTGRES_PASSWORD:-matrimonyhub_dev_pass}@db:5432/${POSTGRES_DB:-matrimonyhub}?sslmode=disable
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./observability/alloy-config.alloy:/etc/alloy/config.alloy:ro
+
 volumes:
   postgres_data:

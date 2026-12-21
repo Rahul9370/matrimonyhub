@@ -1,0 +1,172 @@
+# Grafana Unified Alerting Rules (Provisioning Format) for MatrimonyHub
+# Note: Replace ${DS_PROMETHEUS_UID} with your connected Grafana Cloud Prometheus/Mimir datasource UID
+# and bind a verified Grafana Contact Point before provisioning. Never hardcode personal emails or secrets.
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: MatrimonyHub Application & Reliability Alerts
+    folder: MatrimonyHub Observability
+    interval: 1m
+    rules:
+      - uid: mh-backend-unavailable
+        title: Backend Unavailable
+        condition: C
+        for: 3m
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: MatrimonyHub Django backend is unavailable or stopped emitting health metrics.
+          description: Zero healthy checks or telemetry metrics received for 3 consecutive minutes.
+        labels:
+          severity: critical
+          service: matrimonyhub-backend
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: ${DS_PROMETHEUS_UID}
+            model:
+              expr: sum(increase(matrimonyhub_http_requests_total{service_name="matrimonyhub-backend"}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      - uid: mh-high-5xx-rate
+        title: High HTTP 5xx Error Rate
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: HTTP 5xx error rate exceeded 5% over a 5-minute window.
+          description: Conservative threshold (>5% 5xx with minimum traffic floor) to prevent false alarms during low traffic.
+        labels:
+          severity: critical
+          service: matrimonyhub-backend
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ${DS_PROMETHEUS_UID}
+            model:
+              expr: 100 * sum(rate(matrimonyhub_http_requests_total{http_status_class="5xx"}[5m])) / clamp_min(sum(rate(matrimonyhub_http_requests_total[5m])), 0.1)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+
+      - uid: mh-high-api-latency
+        title: High API Latency (p95 > 1500ms)
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: API p95 response latency exceeded 1500ms for 5 minutes.
+          description: Investigate slow database queries, matchmaking scoring loops, or downstream saturation.
+        labels:
+          severity: warning
+          service: matrimonyhub-backend
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ${DS_PROMETHEUS_UID}
+            model:
+              expr: histogram_quantile(0.95, sum(rate(matrimonyhub_http_request_duration_milliseconds_bucket[5m])) by (le))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [1500] }
+
+      - uid: mh-database-unavailable
+        title: Database Unavailable
+        condition: C
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        annotations:
+          summary: PostgreSQL / primary database connectivity check failed.
+          description: Either pg_up dropped to 0 or /api/v1/health/ recorded unhealthy database responses.
+        labels:
+          severity: critical
+          service: matrimonyhub-db
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: ${DS_PROMETHEUS_UID}
+            model:
+              expr: min(pg_up)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+
+      - uid: mh-repeated-exceptions
+        title: Repeated Application Exceptions
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Repeated unhandled Django application exceptions detected (>= 10 in 10 minutes).
+          description: Check Grafana Loki logs for redacted exception traces without PII.
+        labels:
+          severity: warning
+          service: matrimonyhub-backend
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ${DS_PROMETHEUS_UID}
+            model:
+              expr: sum(increase(matrimonyhub_app_exceptions_total[10m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gte, params: [10] }
+
+      - uid: mh-telemetry-ingestion-failure
+        title: Telemetry Ingestion Failure (Alloy Export Errors)
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Grafana Alloy OTLP exporter failed to send batches to Grafana Cloud.
+          description: Verify GRAFANA_CLOUD_OTLP_ENDPOINT, GRAFANA_CLOUD_INSTANCE_ID, and GRAFANA_CLOUD_API_KEY.
+        labels:
+          severity: warning
+          service: matrimonyhub-alloy
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: ${DS_PROMETHEUS_UID}
+            model:
+              expr: sum(increase(otelcol_exporter_send_failed_metric_points[10m])) + sum(increase(otelcol_exporter_send_failed_spans[10m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+# GitHub Actions Build Failure Alert Note:
+# Configure a Grafana alert rule on the connected grafana-github-datasource (Workflow_Runs query)
+# or trigger a webhook alert from GitHub Actions `workflow_run` (`conclusion == "failure"`)
+# once the Grafana GitHub plugin and an authorized Notification Contact Point are provisioned.
