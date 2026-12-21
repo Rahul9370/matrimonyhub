@@ -1,0 +1,56 @@
+:root {
+  /* MatrimonyHub Brand Palette — Warm Ivory, Royal Maroon, Saffron Gold */
+  --color-primary: #7a1e3a;
+  --color-primary-hover: #5e152c;
+  --color-primary-light: #9e2d50;
+  --color-primary-soft: #fdf2f5;
+  --color-primary-border: #f2cfd9;
+
+  --color-accent: #c47d18;
+  --color-accent-hover: #a86810;
+  --color-accent-soft: #fef7e8;
+  --color-accent-border: #f3dfb1;
+
+  --color-bg: #faf7f2;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4eee4;
+  --color-surface-warm: #fbf5ec;
+
+  --color-text: #1f2430;
+  --color-text-secondary: #4c5363;
+  --color-text-muted: #6f7687;
+
+  --color-border: #e6dfd3;
+  --color-border-strong: #d4cab9;
+
+  --color-success: #1b7a4f;
+  --color-success-soft: #ecfdf5;
+  --color-success-border: #a7f3d0;
+
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
+
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px rgba(31, 36, 48, 0.05);
+  --shadow-sm: 0 2px 8px rgba(31, 36, 48, 0.06);
+  --shadow-md: 0 8px 24px rgba(31, 36, 48, 0.08);
+  --shadow-lg: 0 16px 40px rgba(31, 36, 48, 0.12);
+
+  --container-max: 1220px;
+  --header-height: 72px;
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
