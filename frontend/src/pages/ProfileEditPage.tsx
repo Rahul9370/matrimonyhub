@@ -113,8 +113,14 @@ export const ProfileEditPage: React.FC = () => {
     if (!file) return;
     setUploadingPhoto(true);
     try {
-      await profileService.uploadPhoto(file, !profile?.photos.length);
-      await loadProfile();
+      const created = await profileService.uploadPhoto(file, !profile?.photos.length);
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const nextPhotos = created.is_primary
+          ? [created, ...prev.photos.map((p) => ({ ...p, is_primary: false }))]
+          : [...prev.photos, created];
+        return { ...prev, photos: nextPhotos };
+      });
       showToast('Photo uploaded and sanitized.', 'success');
     } catch (err) {
       showToast(extractApiErrorMessage(err, 'Unable to upload photo.'), 'error');
@@ -127,7 +133,14 @@ export const ProfileEditPage: React.FC = () => {
   const handleSetPrimary = async (photoId: string) => {
     try {
       await profileService.setPrimaryPhoto(photoId);
-      await loadProfile();
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              photos: prev.photos.map((p) => ({ ...p, is_primary: p.id === photoId })),
+            }
+          : prev,
+      );
       showToast('Primary photo updated.', 'success');
     } catch (err) {
       showToast(extractApiErrorMessage(err), 'error');
@@ -139,8 +152,16 @@ export const ProfileEditPage: React.FC = () => {
     setDeletingPhoto(true);
     try {
       await profileService.deletePhoto(photoToDelete);
+      const removedId = photoToDelete;
       setPhotoToDelete(null);
-      await loadProfile();
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const remaining = prev.photos.filter((p) => p.id !== removedId);
+        if (remaining.length > 0 && !remaining.some((p) => p.is_primary)) {
+          remaining[0] = { ...remaining[0], is_primary: true };
+        }
+        return { ...prev, photos: remaining };
+      });
       showToast('Photo removed.', 'info');
     } catch (err) {
       showToast(extractApiErrorMessage(err), 'error');

@@ -1,6 +1,5 @@
 from datetime import date
 
-from django.db.models import Q
 from django.utils import timezone
 
 from interactions.models import BlockedProfile

@@ -11,9 +11,9 @@ export const Header: React.FC = () => {
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    await logout();
     setMobileOpen(false);
-    navigate('/');
+    navigate('/', { replace: true });
+    await logout();
   };
 
   const navItems = isAuthenticated
@@ -65,7 +65,7 @@ export const Header: React.FC = () => {
           {isAuthenticated ? (
             <>
               <NotificationBell />
-              <div className="header-actions-desktop" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div className="header-actions-desktop">
                 <Link to="/profile/edit" className="btn btn-secondary btn-sm">
                   <UserIcon size={15} />
                   <span>{user?.full_name.split(' ')[0] || 'My Profile'}</span>
@@ -81,7 +81,7 @@ export const Header: React.FC = () => {
               </div>
             </>
           ) : (
-            <div className="header-actions-desktop" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <div className="header-actions-desktop">
               <Link to="/login" className="btn btn-ghost btn-sm">
                 Sign In
               </Link>

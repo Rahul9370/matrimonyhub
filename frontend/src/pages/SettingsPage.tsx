@@ -67,9 +67,9 @@ export const SettingsPage: React.FC = () => {
         password: deletePassword,
         reason: deleteReason.trim(),
       });
+      navigate('/', { replace: true });
       await logout();
       showToast(res.detail, 'info');
-      navigate('/', { replace: true });
     } catch (err) {
       setDeleteError(extractApiErrorMessage(err, 'Unable to deactivate account.'));
     } finally {

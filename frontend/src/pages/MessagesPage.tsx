@@ -22,7 +22,7 @@ export const MessagesPage: React.FC = () => {
   const [loadingConvs, setLoadingConvs] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [sending, setSending] = useState(false);
-  const threadEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
 
   const loadConversations = useCallback(async () => {
     try {
@@ -75,7 +75,10 @@ export const MessagesPage: React.FC = () => {
   }, [selectedId, loadMessages]);
 
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = chatContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages.length]);
 
   const activeConversation = conversations.find((c) => c.id === selectedId) || null;
@@ -196,7 +199,7 @@ export const MessagesPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="chat-messages">
+                <div className="chat-messages" ref={chatContainerRef}>
                   {loadingMsgs ? (
                     <LoadingSpinner label="Loading messages..." />
                   ) : messages.length === 0 ? (
@@ -213,7 +216,6 @@ export const MessagesPage: React.FC = () => {
                       </div>
                     ))
                   )}
-                  <div ref={threadEndRef} />
                 </div>
 
                 <form className="chat-composer" onSubmit={handleSendMessage}>

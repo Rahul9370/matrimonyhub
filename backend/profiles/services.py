@@ -85,7 +85,7 @@ def can_view_photo(viewer, photo: ProfilePhoto) -> bool:
         return False
     if profile.photo_visibility == MatrimonialProfile.PhotoVisibility.ACCEPTED_INTERESTS:
         return is_auth and has_accepted_interest(viewer, profile.user)
-    return True
+    return is_auth
 
 
 def sanitize_and_reencode_image(uploaded_file) -> ContentFile:
