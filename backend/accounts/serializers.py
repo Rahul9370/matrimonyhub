@@ -12,8 +12,8 @@ from .models import User, calculate_age
 
 class UserSummarySerializer(serializers.ModelSerializer):
     age = serializers.IntegerField(read_only=True)
-    minimum_marriageable_age = serializers.IntegerField(source="minimum_marriageable_age", read_only=True)
-    meets_marriageable_age = serializers.BooleanField(source="meets_marriageable_age", read_only=True)
+    minimum_marriageable_age = serializers.IntegerField(read_only=True)
+    meets_marriageable_age = serializers.BooleanField(read_only=True)
     profile_id = serializers.SerializerMethodField()
 
     class Meta:
